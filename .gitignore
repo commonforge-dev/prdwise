@@ -1,6 +1,7 @@
 *.swp
 CLAUDE.md
 defaults/*
+!defaults/README.md
 AGENTS.md
 AGENTS.md@
 .codemeld/
