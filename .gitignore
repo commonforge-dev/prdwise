@@ -1,0 +1,21 @@
+*.swp
+CLAUDE.md
+defaults/*
+AGENTS.md
+AGENTS.md@
+.codemeld/
+
+# Maintainer-only: tracked in Mercurial, never public
+private/
+specs/
+
+# Mercurial
+.hg/
+.hgignore
+.hgtags
+.hgsub
+.hgsubstate
+
+# Script to dual commit to Mercurial and git
+Commit
+.claude/settings.local.json

@@ -1,0 +1,645 @@
+#!/bin/bash
+# T - Task Management CLI for prdwise projects
+
+set -e
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+err() { echo -e "${RED}Error:${NC} $1" >&2; }
+info() { echo -e "${GREEN}==>${NC} $1"; }
+
+# Resolve the tasks directory from tasks_dir= in .prdwise at the project root.
+# No file or no key -> ./tasks.
+resolve_tasks_dir() {
+    local value=""
+    if [[ -f .prdwise ]]; then
+        value=$(sed -n 's/^tasks_dir=//p' .prdwise | tail -n 1)
+    fi
+    if [[ -n "$value" && "$value" != "tasks/" ]]; then
+        if [[ ! "$value" =~ ^/[A-Za-z0-9._/-]+$ || "$value" == */ ]]; then
+            err ".prdwise: invalid tasks_dir '$value' (use tasks/ or an absolute path of letters, digits, . _ - / with no trailing /)"
+            exit 1
+        fi
+        TASKS_DIR="$value"
+    else
+        TASKS_DIR="./tasks"
+    fi
+    ARCHIVES_DIR="$TASKS_DIR/archives"
+}
+
+# Print the resolved tasks dir as an absolute path, for scripts and tools.
+print_tasks_dir() {
+    check_tasks_dir
+    (cd "$TASKS_DIR" && pwd)
+}
+
+# Editor selection: VISUAL > EDITOR > vi
+get_editor() {
+    echo "${VISUAL:-${EDITOR:-vi}}"
+}
+
+show_help() {
+    cat << 'EOF'
+T - Task Management CLI
+
+Usage:
+  T l           List active tasks
+  T d <id>      Show task details
+  T e <id>      Edit task details
+  T s <id>      Show task state (from details header)
+  T m           List archive months
+  T lm <month>  List archived tasks for one month (titles only; YYYYMM, cm=current, pm=previous)
+  T em <id>     Edit archived task
+  T ar [month]  Archive report grouped by day (archived tasks only; YYYYMM, cm, pm, or all)
+  T lb [cat]    List backlog (optional category filter)
+  T b <id>      Show backlog task details
+  T eb <id>     Edit backlog task
+  T ip          List in-progress tasks
+  T pr          List prepped tasks (have Architecture Review)
+  T i           Edit index.md in the tasks dir
+  T o           Show execution order (phases with parallel groups)
+  T n           Edit next-ids.md in the tasks dir
+  T dir         Print the tasks dir as an absolute path (for scripts)
+  T h           Show this help
+
+Notes:
+  - Run from the project root; the tasks dir comes from tasks_dir= in
+    .prdwise (default: tasks/)
+  - Active tasks are shown by: T l
+  - Archived tasks are shown by: T lm / T ar
+  - T lm shows one month's archived task titles only
+  - T ar groups archived tasks by archive date, for one month or all months
+
+Examples:
+  T l           # List active tasks
+  T d v5        # Show task v5 details
+  T e v5        # Edit task v5
+  T s v5        # Show state of task v5
+  T o           # Show execution order by phase
+  T lm cm       # List current month's archived task titles
+  T ar cm       # Show current month's archived tasks grouped by day
+  T ar          # Show all archived tasks grouped by day
+  T lb          # List all backlog
+  T lb i        # List infrastructure backlog (bli*)
+EOF
+}
+
+
+check_tasks_dir() {
+    if [[ ! -d "$TASKS_DIR" ]]; then
+        err "Tasks directory not found: $TASKS_DIR"
+        echo "Run this from the root of a project with prdwise task management set up." >&2
+        exit 1
+    fi
+}
+
+list_tasks() {
+    check_tasks_dir
+    if [[ ! -f "$TASKS_DIR/index.md" ]]; then
+        err "$TASKS_DIR/index.md not found"
+        return 1
+    fi
+    local count
+    count=$(grep -cE "^- \[" "$TASKS_DIR/index.md" 2>/dev/null || true)
+    echo "=== Active Tasks ($count) ==="
+    echo ""
+    grep -E "^- \[" "$TASKS_DIR/index.md"|sort || echo "(no tasks)"
+}
+
+list_in_progress() {
+    check_tasks_dir
+    if [[ ! -f "$TASKS_DIR/index.md" ]]; then
+        err "$TASKS_DIR/index.md not found"
+        return 1
+    fi
+    echo "=== In-Progress Tasks ==="
+    echo ""
+    grep -E "^- \[i\]" "$TASKS_DIR/index.md" | sort || echo "(none)"
+}
+
+list_prepped() {
+    check_tasks_dir
+    local details_dir="$TASKS_DIR/details"
+    if [[ ! -d "$details_dir" ]]; then
+        err "$TASKS_DIR/details/ directory not found"
+        return 1
+    fi
+    local prepped_count
+    prepped_count=$(grep -l "^## Architecture Review" "$details_dir"/*.md 2>/dev/null | wc -l)
+    echo "=== Prepped Tasks ($prepped_count) ==="
+    echo "See reasoning-effort-map.md in PRDwise folder for Reasoning explanation"
+    echo ""
+    local found=0
+    for f in "$details_dir"/*.md; do
+        [[ -f "$f" ]] || continue
+        if grep -q "^## Architecture Review" "$f"; then
+            local task_id title marker
+            task_id=$(basename "$f" .md)
+            title=$(head -1 "$f" | sed 's/^# //')
+            marker=""
+            if grep -qE "^- \[i\] ${task_id}( |$)" "$TASKS_DIR/index.md" 2>/dev/null; then
+                marker=" ${YELLOW}[in-progress]${NC}"
+            elif grep -qE "^- \[x\] ${task_id}( |$)" "$TASKS_DIR/index.md" 2>/dev/null; then
+                marker=" ${GREEN}[done]${NC}"
+            fi
+            local reasoning
+            reasoning=$(grep -m1 '^\*\*Reasoning demand\*\*' "$f" 2>/dev/null | sed 's/.*\*\*: *//' || true)
+            local reasoning_display=""
+            [[ -n "$reasoning" ]] && reasoning_display="  Reasoning: ${reasoning}"
+            echo -e "  ${task_id}  ${title}${reasoning_display}${marker}"
+            found=1
+        fi
+    done
+    if [[ $found -eq 0 ]]; then
+        echo "(none)"
+    fi
+}
+
+show_details() {
+    check_tasks_dir
+    local task_id="$1"
+    if [[ -z "$task_id" ]]; then
+        err "Please specify a task ID"
+        return 1
+    fi
+
+    local details_file="$TASKS_DIR/details/${task_id}.md"
+    if [[ ! -f "$details_file" ]]; then
+        err "Task not found: $details_file"
+        echo ""
+        echo "Available tasks:"
+        ls "$TASKS_DIR/details/" 2>/dev/null | sed 's/\.md$//' | sort
+        return 1
+    fi
+
+    echo "=== $task_id ==="
+    echo ""
+    cat "$details_file"
+}
+
+edit_task() {
+    check_tasks_dir
+    local task_id="$1"
+    if [[ -z "$task_id" ]]; then
+        err "Please specify a task ID"
+        return 1
+    fi
+
+    local details_file="$TASKS_DIR/details/${task_id}.md"
+    if [[ ! -f "$details_file" ]]; then
+        err "Task not found: $details_file"
+        echo ""
+        echo "Available tasks:"
+        ls "$TASKS_DIR/details/" 2>/dev/null | sed 's/\.md$//' | sort
+        return 1
+    fi
+
+    $(get_editor) "$details_file"
+}
+
+show_state() {
+    check_tasks_dir
+    local task_id="$1"
+
+    if [[ -z "$task_id" ]]; then
+        err "Please specify a task ID"
+        return 1
+    fi
+
+    local details_file="$TASKS_DIR/details/${task_id}.md"
+    if [[ ! -f "$details_file" ]]; then
+        err "Task not found: $details_file"
+        return 1
+    fi
+
+    echo "=== $task_id state ==="
+    echo ""
+    head -10 "$details_file" | grep -E "^(State:|Next:|Blocked:|Outcome:)" || echo "(no state header found)"
+}
+
+list_months() {
+    echo "=== Archive Months ==="
+    echo ""
+    local d
+    if ! compgen -G "$ARCHIVES_DIR/[0-9][0-9][0-9][0-9][0-9][0-9]" > /dev/null; then
+        echo "(no archives)"
+        return 0
+    fi
+    for d in "$ARCHIVES_DIR"/[0-9][0-9][0-9][0-9][0-9][0-9]; do
+        [[ -d "$d" ]] && basename "$d"
+    done | sort -r
+}
+
+list_month_tasks() {
+    local month="$1"
+
+    if [[ -z "$month" ]]; then
+        err "Please specify a month (YYYYMM, cm, or pm)"
+        return 1
+    fi
+
+    # Handle shortcuts
+    case "$month" in
+        cm) month=$(date +%Y%m) ;;
+        pm) month=$(date -d "last month" +%Y%m 2>/dev/null || date -v-1m +%Y%m) ;;
+    esac
+
+    local month_dir="$ARCHIVES_DIR/$month"
+    if [[ ! -d "$month_dir" ]]; then
+        err "Archive not found: $ARCHIVES_DIR/$month"
+        echo ""
+        list_months
+        return 1
+    fi
+
+    echo "=== Archived — $month ==="
+    echo ""
+    for f in "$month_dir"/*.md; do
+        [[ -f "$f" ]] || continue
+        head -1 "$f" | sed 's/^# //'
+    done
+}
+
+edit_archived_task() {
+    local task_id="$1"
+    if [[ -z "$task_id" ]]; then
+        err "Please specify a task ID"
+        return 1
+    fi
+
+    # Search in archive directories
+    local found=$(find "$ARCHIVES_DIR" -path "$ARCHIVES_DIR/[0-9]*/${task_id}.md" -type f 2>/dev/null | head -1)
+    if [[ -z "$found" ]]; then
+        err "Archived task not found: $task_id in $ARCHIVES_DIR"
+        return 1
+    fi
+
+    $(get_editor) "$found"
+}
+
+archive_report() {
+    local month="$1"
+
+    # Default to all months if none specified
+    local dirs
+    if [[ -n "$month" ]]; then
+        case "$month" in
+            cm) month=$(date +%Y%m) ;;
+            pm) month=$(date -d "last month" +%Y%m 2>/dev/null || date -v-1m +%Y%m) ;;
+        esac
+        dirs="$ARCHIVES_DIR/$month"
+        if [[ ! -d "$dirs" ]]; then
+            err "Archive not found: $ARCHIVES_DIR/$month"
+            echo ""
+            list_months
+            return 1
+        fi
+    else
+        dirs=$(ls -d "$ARCHIVES_DIR"/[0-9][0-9][0-9][0-9][0-9][0-9] 2>/dev/null || true)
+        if [[ -z "$dirs" ]]; then
+            echo "(no archives)"
+            return 0
+        fi
+    fi
+
+    echo "=== Archive Report ==="
+    echo ""
+
+    declare -A date_tasks
+    for dir in $dirs; do
+        for f in "$dir"/*.md; do
+            [[ -f "$f" && "$(basename "$f")" != "index.md" ]] || continue
+            local task_id=$(basename "$f" .md)
+            local title=$(head -1 "$f" | sed 's/^# //')
+            local task_date=$(stat -c '%Y' "$f" 2>/dev/null | xargs -I{} date -d @{} +%Y-%m-%d 2>/dev/null || stat -f '%m' "$f" | xargs -I{} date -r {} +%Y-%m-%d)
+            date_tasks["$task_date"]+="${task_id}|${title}"$'\n'
+        done
+    done
+
+    local sorted_dates=$(printf '%s\n' "${!date_tasks[@]}" | sort -r)
+    for d in $sorted_dates; do
+        local count=$(echo -n "${date_tasks[$d]}" | grep -c '|')
+        echo -e "${GREEN}${d}${NC} (${count})"
+        while IFS='|' read -r tid ttitle; do
+            [[ -z "$tid" ]] && continue
+            printf "  %4s  %s\n" "$tid" "$ttitle"
+        done <<< "${date_tasks[$d]}"
+        echo ""
+    done
+}
+
+list_backlog() {
+    check_tasks_dir
+    local category="$1"
+
+    if [[ ! -f "$TASKS_DIR/backlog/index.md" ]]; then
+        err "$TASKS_DIR/backlog/index.md not found"
+        return 1
+    fi
+
+    if [[ -z "$category" ]]; then
+        echo "=== Backlog ==="
+        echo ""
+        cat "$TASKS_DIR/backlog/index.md"
+    else
+        echo "=== Backlog (bl${category}*) ==="
+        echo ""
+        grep "bl${category}" "$TASKS_DIR/backlog/index.md" || echo "(none)"
+    fi
+}
+
+show_backlog_detail() {
+    check_tasks_dir
+    local task_id="$1"
+    if [[ -z "$task_id" ]]; then
+        err "Please specify a backlog task ID"
+        return 1
+    fi
+
+    local backlog_file="$TASKS_DIR/backlog/${task_id}.md"
+    if [[ ! -f "$backlog_file" ]]; then
+        err "Backlog task not found: $backlog_file"
+        echo ""
+        echo "Available:"
+        ls "$TASKS_DIR/backlog/"bl*.md 2>/dev/null | xargs -n1 basename | sed 's/\.md$//' | sort | head -20
+        return 1
+    fi
+
+    echo "=== $task_id ==="
+    echo ""
+    cat "$backlog_file"
+}
+
+edit_backlog() {
+    check_tasks_dir
+    local task_id="$1"
+    if [[ -z "$task_id" ]]; then
+        err "Please specify a backlog task ID"
+        return 1
+    fi
+
+    local backlog_file="$TASKS_DIR/backlog/${task_id}.md"
+    if [[ ! -f "$backlog_file" ]]; then
+        err "Backlog task not found: $backlog_file"
+        return 1
+    fi
+
+    $(get_editor) "$backlog_file"
+}
+
+show_order() {
+    check_tasks_dir
+    local details_dir="$TASKS_DIR/details"
+    if [[ ! -d "$details_dir" ]]; then
+        err "$TASKS_DIR/details/ directory not found"
+        return 1
+    fi
+
+    # Collect active task IDs from index.md (exclude completed [x])
+    declare -A active_tasks
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^-\ \[([[:space:]]|i)\]\ ([a-zA-Z0-9._]+) ]]; then
+            active_tasks["${BASH_REMATCH[2]}"]=1
+        fi
+    done < "$TASKS_DIR/index.md"
+
+    if [[ ${#active_tasks[@]} -eq 0 ]]; then
+        info "No pending/in-progress tasks found"
+        return 0
+    fi
+
+    # Dependencies must resolve to an indexed or archived task.
+    declare -A known_tasks
+    declare -A done_tasks
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^-\ \[([[:space:]ix])\]\ ([a-zA-Z0-9._]+) ]]; then
+            local indexed_id="${BASH_REMATCH[2]}"
+            known_tasks["$indexed_id"]=1
+            if [[ "${BASH_REMATCH[1]}" == "x" ]]; then
+                done_tasks["$indexed_id"]=1
+            fi
+        fi
+    done < "$TASKS_DIR/index.md"
+    while IFS= read -r f; do
+        local archived_id
+        archived_id=$(basename "$f" .md)
+        known_tasks["$archived_id"]=1
+        done_tasks["$archived_id"]=1
+    done < <(find "$ARCHIVES_DIR" -mindepth 2 -maxdepth 2 -type f -name '*.md' 2>/dev/null)
+
+    # Parse deps from each active task's detail file
+    declare -A task_deps
+    declare -A task_titles
+    local -a dep_arr
+    for task_id in "${!active_tasks[@]}"; do
+        local f="$details_dir/${task_id}.md"
+        if [[ ! -f "$f" ]]; then
+            err "Task detail not found: $f"
+            return 1
+        fi
+
+        # Get title from first line
+        local title
+        title=$(head -1 "$f" | sed 's/^# //')
+        task_titles["$task_id"]="$title"
+
+        # Get the one canonical Dependencies line and validate every task ID.
+        local deps_count deps_line
+        deps_count=$(grep -c '^\*\*Dependencies\*\*:' "$f" 2>/dev/null || true)
+        if [[ "$deps_count" -ne 1 ]]; then
+            err "$task_id must have exactly one **Dependencies**: field"
+            return 1
+        fi
+        deps_line=$(grep -m1 '^\*\*Dependencies\*\*:' "$f")
+        if [[ "$deps_line" =~ ^\*\*Dependencies\*\*:[[:space:]]*None[[:space:]]*$ ]]; then
+            task_deps["$task_id"]=""
+        else
+            local raw
+            raw=$(sed 's/^\*\*Dependencies\*\*:[[:space:]]*//' <<< "$deps_line")
+            if [[ ! "$raw" =~ ^[a-zA-Z0-9._]+([[:space:]]+[a-zA-Z0-9._]+)*[[:space:]]*$ ]] || [[ "$raw" =~ (^|[[:space:]])None([[:space:]]|$) ]]; then
+                err "$task_id has invalid **Dependencies**: use None or whitespace-separated bare task IDs"
+                return 1
+            fi
+            local dep
+            read -ra dep_arr <<< "$raw"
+            for dep in "${dep_arr[@]}"; do
+                if [[ -z "${known_tasks[$dep]+x}" ]]; then
+                    err "$task_id has unknown dependency: $dep"
+                    return 1
+                fi
+            done
+            task_deps["$task_id"]="$raw"
+        fi
+    done
+
+    # Get state for display
+    declare -A task_states
+    for task_id in "${!active_tasks[@]}"; do
+        local f="$details_dir/${task_id}.md"
+        [[ -f "$f" ]] || continue
+        local state
+        state=$(grep -m1 '^State:' "$f" 2>/dev/null | sed 's/State: *//' || echo "unknown")
+        task_states["$task_id"]="$state"
+    done
+
+    # Topological sort into phases
+    declare -A resolved
+    local phase=0
+    local remaining="${!active_tasks[*]}"
+
+    # Mark completed tasks as already resolved (they don't block others)
+    for task_id in "${!active_tasks[@]}"; do
+        if [[ "${task_states[$task_id]}" == "completed" ]]; then
+            resolved["$task_id"]=1
+        fi
+    done
+
+    # Completed and archived tasks do not block execution ordering.
+    for task_id in "${!done_tasks[@]}"; do
+        resolved["$task_id"]=1
+    done
+
+    echo "=== Execution Order ==="
+    echo ""
+
+    while true; do
+        # Find tasks whose deps are all resolved
+        local phase_tasks=()
+        for task_id in "${!active_tasks[@]}"; do
+            [[ -n "${resolved[$task_id]+x}" ]] && continue
+
+            local all_met=true
+            read -ra dep_arr <<< "${task_deps[$task_id]}"
+            for dep in "${dep_arr[@]}"; do
+                [[ -z "$dep" ]] && continue
+                if [[ -z "${resolved[$dep]+x}" ]]; then
+                    all_met=false
+                    break
+                fi
+            done
+
+            if $all_met; then
+                phase_tasks+=("$task_id")
+            fi
+        done
+
+        [[ ${#phase_tasks[@]} -eq 0 ]] && break
+
+        phase=$((phase + 1))
+
+        # Sort phase tasks for consistent output
+        IFS=$'\n' sorted=($(sort <<<"${phase_tasks[*]}")); unset IFS
+
+        if [[ ${#sorted[@]} -gt 1 ]]; then
+            echo -e "${GREEN}Phase $phase${NC} (${#sorted[@]} parallel)"
+        else
+            echo -e "${GREEN}Phase $phase${NC}"
+        fi
+
+        for task_id in "${sorted[@]}"; do
+            local state_marker=""
+            # Check index.md marker for in-progress
+            if grep -qE "^\- \[i\] ${task_id}" "$TASKS_DIR/index.md" 2>/dev/null; then
+                state_marker=" ${YELLOW}[in-progress]${NC}"
+            fi
+
+            local deps_display=""
+            if [[ -n "${task_deps[$task_id]}" ]]; then
+                # Color each dep: green if done, red if pending
+                local colored_deps=""
+                read -ra dep_arr <<< "${task_deps[$task_id]}"
+                for dep in "${dep_arr[@]}"; do
+                    [[ -z "$dep" ]] && continue
+                    [[ -n "$colored_deps" ]] && colored_deps+=","
+                    if [[ -n "${done_tasks[$dep]+x}" ]]; then
+                        colored_deps+="${GREEN}${dep}${NC}"
+                    else
+                        colored_deps+="${RED}${dep}${NC}"
+                    fi
+                done
+                deps_display=" ← ${colored_deps}"
+            fi
+
+            # Check if all deps are met (ready to start)
+            local ready_marker=""
+            if [[ -z "$state_marker" ]]; then
+                local all_deps_done=true
+                if [[ -n "${task_deps[$task_id]}" ]]; then
+                    read -ra dep_arr <<< "${task_deps[$task_id]}"
+                    for dep in "${dep_arr[@]}"; do
+                        [[ -z "$dep" ]] && continue
+                        if [[ -z "${done_tasks[$dep]+x}" ]]; then
+                            all_deps_done=false
+                            break
+                        fi
+                    done
+                fi
+                if $all_deps_done; then
+                    ready_marker=" ${GREEN}★ READY${NC}"
+                fi
+            fi
+
+            echo -e "  ${task_id}  ${task_titles[$task_id]:-$task_id}${state_marker}${ready_marker}${deps_display}"
+            resolved["$task_id"]=1
+        done
+        echo ""
+    done
+
+    # Check for cycles (unresolved tasks)
+    local unresolved=()
+    for task_id in "${!active_tasks[@]}"; do
+        [[ -z "${resolved[$task_id]+x}" ]] && unresolved+=("$task_id")
+    done
+
+    if [[ ${#unresolved[@]} -gt 0 ]]; then
+        echo -e "${RED}Warning: circular dependencies detected for:${NC}"
+        printf "  %s\n" "${unresolved[@]}"
+    fi
+}
+
+edit_index() {
+    check_tasks_dir
+    $(get_editor) "$TASKS_DIR/index.md"
+}
+
+edit_next_ids() {
+    check_tasks_dir
+    $(get_editor) "$TASKS_DIR/next-ids.md"
+}
+
+# Main
+case "${1:-h}" in
+    h|help|--help) ;;
+    *) resolve_tasks_dir ;;
+esac
+
+case "${1:-h}" in
+    l|list)         list_tasks ;;
+    ip|in-progress) list_in_progress ;;
+    pr|prepped)     list_prepped ;;
+    d|details)      show_details "$2" ;;
+    e|edit)         edit_task "$2" ;;
+    s|state)        show_state "$2" ;;
+    m|months)       list_months ;;
+    lm|list-month)  list_month_tasks "$2" ;;
+    em|edit-month)  edit_archived_task "$2" ;;
+    ar|archive-report) archive_report "$2" ;;
+    lb|list-backlog) list_backlog "$2" ;;
+    b|backlog)      show_backlog_detail "$2" ;;
+    eb|edit-backlog) edit_backlog "$2" ;;
+    o|order)        show_order ;;
+    i|index)        edit_index ;;
+    n|next-ids)     edit_next_ids ;;
+    dir)            print_tasks_dir ;;
+    h|help|--help)  show_help ;;
+    *)
+        err "Unknown command '$1'"
+        echo ""
+        show_help
+        exit 1
+        ;;
+esac
