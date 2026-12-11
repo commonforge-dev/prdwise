@@ -103,8 +103,9 @@ done
 if grep -R -q --include='*.md' '^[[:space:]]*\*\*Deps\*\*:' "$ROOT"; then
     fail 'framework still contains a **Deps**: field'
 fi
-grep -Fq 'requires that task' "$ROOT/create-task.md" || fail 'create-task.md lacks dependency validation guidance'
-grep -Fq 'requires that task' "$ROOT/generate-tasks.md" || fail 'generate-tasks.md lacks dependency validation guidance'
+grep -Fq "lists that task's ID" "$ROOT/task-checklist.md" || fail 'task-checklist.md lacks dependency validation guidance'
+grep -Fq 'task-checklist.md' "$ROOT/create-task.md" || fail 'create-task.md does not check against task-checklist.md'
+grep -Fq 'task-checklist.md' "$ROOT/generate-tasks.md" || fail 'generate-tasks.md does not check against task-checklist.md'
 
 mkdir -p "$TMP/tasks/details" "$TMP/tasks/archives/202607"
 cat > "$TMP/tasks/index.md" <<'EOF'

@@ -4,6 +4,18 @@ User-visible features added to the prdwise framework, in reverse chronological o
 
 Entry format: `## YYYY-MM-DD — <title>`. Each entry ends with a `Project-side action:` line describing what an existing project must do to adopt the feature (or `none` if the feature is auto-available).
 
+## 2026-12-11 — Finished PRDs become history
+
+Once the user confirms a PRD complete, `generate-tasks.md` adds `**Status**: Finished — YYYY-MM-DD` under its title. New tasks are not checked against a Finished PRD and never edit it; work in its scope goes through `create-task.md`.
+
+- Project-side action: manual edit — technical-profile projects: in `### Task First`, replace "The pipeline is always: PRD on filesystem → tasks on filesystem → user reviews both → implement." with the `[technical]` sentence from `templates/AGENT-INSTRUCTIONS-template.md`. Projects with a local finished-PRD rule: delete it. For each PRD whose tasks are all done, ask the user whether to mark it Finished.
+
+## 2026-12-11 — Task checklist, Written by and Agent choices fields
+
+`task-checklist.md` holds the numbered checks (`C1`–`C13`) a task detail must meet; `create-task.md` and `generate-tasks.md` check against it, and task reviews can cite its IDs. New task details carry `**Written by**` (model and effort of the writer) and `**Agent choices**` (choices the writer made that the user did not state). The confirm step shows the user the agent choices; answers move to `## Recorded decisions`. Together they let a task problem be traced to the writer or to the request, and task quality be compared by model.
+
+- Project-side action: none for new tasks. Optional: a task-review prompt can cite `task-checklist.md` IDs, and treat `**Agent choices**` as reviewable, unlike `## Recorded decisions`.
+
 ## 2026-12-11 — Context7 support removed
 
 setup.sh no longer asks about Context7, and the agent template and learning-mode files no longer mention it.

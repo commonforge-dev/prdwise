@@ -23,13 +23,13 @@ Also before "Architecture decision:" or "New ADR:", and after a task with archit
 ## Guardrails
 
 ### Task First
-[technical] Before writing implementation code: confirm an active task exists in `tasks/index.md`. Tasks must be created following the prdwise framework (`[PATH]/generate-tasks.md` or `[PATH]/create-task.md`) with detail files in `tasks/details/`. Tasks created ad-hoc by the agent outside this framework do not count. The pipeline is always: PRD on filesystem → tasks on filesystem → user reviews both → implement.
+[technical] Before writing implementation code: confirm an active task exists in `tasks/index.md`. Tasks must be created following the prdwise framework (`[PATH]/generate-tasks.md` or `[PATH]/create-task.md`) with detail files in `tasks/details/`. Tasks created ad-hoc by the agent outside this framework do not count. New project: PRD on filesystem → tasks on filesystem → user reviews both → implement. After its PRD is marked `**Status**: Finished`: task on filesystem → user reviews it → implement.
 [writing] Before drafting anything to be published (article, post, chapter, newsletter): confirm an active task exists in `tasks/index.md`, created via `[PATH]/create-task.md` or `[PATH]/generate-tasks.md` with a detail file in `tasks/details/`; for an article the task file is its plan. Ad-hoc tasks created by the agent do not count. Quick edits and notes need no task.
 [business] Before producing a deliverable (document, campaign, outreach, anything published or sent): confirm an active task exists in `tasks/index.md`, created via `[PATH]/create-task.md` or `[PATH]/generate-tasks.md` with a detail file in `tasks/details/`. Ad-hoc tasks created by the agent do not count. Discussion, analysis and recording decisions need no task. Larger work: PRD → tasks → user reviews both → produce.
 
 ### File Paths
 - Use relative paths for all project files (e.g., `src/`, `internal/`, not `/home/user/...`)
-- Exception: `~/prdwise/` or `~/.prdwise/` allowed for framework references
+- Exception: `[PATH]/` allowed for framework references
 - Never write files outside current working directory
 - Exception: the configured Tasks dir, which may be an absolute path outside the project; other files stay restricted
 

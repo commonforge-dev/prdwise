@@ -162,7 +162,7 @@ Backlog prefix: `bl` — backlog IDs use the same `Increment:` values.
 
 **Workflow**: never skip PRD to implementation — generate tasks first. All work tracked before starting.
 
-**Paths**: relative paths from project root (`src/main.go`, not `/home/.../src/main.go`). Exceptions: `~/prdwise/` for framework refs; the configured Tasks dir, which may be absolute and outside cwd. Never create other files outside cwd. Verify no leading `/` before file operations.
+**Paths**: relative paths from project root (`src/main.go`, not `/home/.../src/main.go`). Exceptions: the prdwise framework dir for framework refs; the configured Tasks dir, which may be absolute and outside cwd. Never create other files outside cwd. Verify no leading `/` before file operations.
 
 **Tech Stack**: read `docs/tech-stack.md` before suggesting package managers, install commands, or tool choices.
 

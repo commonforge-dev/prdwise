@@ -11,7 +11,7 @@ Read from a project's agent instructions on a trigger phrase or a task operation
 - Task lifecycle or state change (create, start, complete, archive, edit state, dependencies, index markers) → `agent-task-rules.md`
 
 ## Plan detection
-A detailed plan or blueprint, pasted or written in chat, is not a PRD, even if told "implement this". No `specs/prd-*.md` for the scope → `create-prd.md` with the plan as input. PRD but no tasks in `tasks/index.md` → `generate-tasks.md`. Code only once both exist and the user has reviewed them.
+A detailed plan or blueprint, pasted or written in chat, is not a PRD, even if told "implement this". No `specs/prd-*.md` for the scope → `create-prd.md` with the plan as input. Scope covered only by a PRD marked `**Status**: Finished` → `create-task.md`, or `create-prd.md` for major new work. PRD but no tasks in `tasks/index.md` → `generate-tasks.md`. Code only once both exist and the user has reviewed them.
 
 ## Writing tasks and PRDs
 - Profile fields: `profiles/<profile>/` (PRD sections, task fields)

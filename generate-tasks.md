@@ -30,7 +30,7 @@ Break PRDs or feature requests into implementable tasks.
 
    **Dependency-cycle check (no cycles allowed).** Build the `**Dependencies**` graph across all generated and existing tasks and confirm it is acyclic. A cycle — direct (A depends on B, B depends on A) or transitive (A→B→C→A) — means the work cannot be ordered and is a decomposition error. Do **not** resolve a cycle by merging the tasks into one larger task (that just hides the cycle inside an over-budget task — see the Step 2 size budget). Instead re-decompose along a clean seam: extract the shared contract/interface the cycle turns on into its own small task that both sides depend on, so the dependency only ever points one way. Treat any remaining cycle as a blocker and surface it to the user before presenting the task list.
 
-   **Dependency-field validation:** `**Dependencies**:` is exactly `None` or whitespace-separated bare task IDs. Put explanations and external prerequisites only in the immediately following optional `**Dependency notes**:` block. Any step or `**Done when**` criterion that relies on another task or its output requires that task's bare ID in `**Dependencies**:`; verify the consumed output appears in the providing task's `**Done when**`.
+   **Per-task check:** check each task against every item in `task-checklist.md` and fix every failure.
 
 6. **Present summary with coverage table**: produce a printed PRD-req → task(s) mapping covering every requirement from the Step 1.5 inventory, flagging any requirement with no owning task as `MISSING` and any sub-requirement covered only implicitly inside a parent's acceptance text as `AMBIGUOUS`. The table is the primary artifact of this step — no requirement should be unaccounted for. Include production wiring ownership for any Step 1.6 chain, and flag any helper/seam without a terminal production owner as `MISSING` or `AMBIGUOUS`.
 
@@ -42,7 +42,7 @@ Break PRDs or feature requests into implementable tasks.
    | 30 (OAuth login) | b65/b70/t25 | b65 | b70 | t25 | covered |
    ```
 
-   Also confirm no dependency bottlenecks. For any task involving significant architectural decisions (new abstractions, cross-layer coupling, schema changes, public API contracts), note that `Architect task <id>` is available as a separate pre-implementation step. Present for user approval.
+   Also confirm no dependency bottlenecks. For any task involving significant architectural decisions (new abstractions, cross-layer coupling, schema changes, public API contracts), note that `Architect task <id>` is available as a separate pre-implementation step. List every task's `**Agent choices**` under its ID. Present for user approval; record answers to choices as in `create-task.md` step 6.
 
 7. **STOP** — do not implement. User selects task, agent follows `agent-task-rules.md`.
 
@@ -50,6 +50,8 @@ Break PRDs or feature requests into implementable tasks.
 
 ```markdown
 # <id>: Title
+
+**Written by**: [model and effort of the writing agent, e.g. `opus-5.5 medium`; effort omitted when unknown]
 
 **Context**: [Why this task exists, background for implementation]
 
@@ -78,9 +80,11 @@ Break PRDs or feature requests into implementable tasks.
 **Done when**:
 - [ ] [Criterion]
 - [ ] Tests pass
+
+**Agent choices**: None | [one line each: a choice the writer made that neither the user nor the PRD states, and why]
 ```
 
-`**PRD reqs**` is constant across profiles — every task that derives from a PRD names its requirements. It is not a profile-specific field like the deliverable label.
+`**Written by**` and `**Agent choices**` follow `create-task.md` step 4. `**PRD reqs**` is constant across profiles — every task that derives from a PRD names its requirements. It is not a profile-specific field like the deliverable label.
 
 ## Subtasks
 
@@ -123,12 +127,9 @@ Category name requires architecture knowledge to understand → simplify it.
 - Small enough to complete without context loss
 - Always include "Tests pass" in acceptance criteria
 - Flag blocking dependencies explicitly in `**Dependency notes**`; the `**Dependencies**:` line contains only `None` or whitespace-separated bare task IDs.
-- A step or `**Done when**` criterion that relies on another task or its output requires that task's bare ID in `**Dependencies**:`; explain why in `**Dependency notes**:`.
 - **Copy literal lists.** When a PRD requirement enumerates items in a fixed order (display rows, error categories, supported values, event kinds, allowlisted commands, status fields, route names), copy the list verbatim into `**Steps**` and `**Done when**`. Do not summarize to "all items from req N" — the list IS the requirement.
 - **Pin event/emission payloads.** When a PRD requirement specifies an event, log line, response body, or other structured emission with a defined shape, enumerate the payload fields by name and type in `**Done when**`. "Emits X" alone is insufficient.
 - **List parallel siblings explicitly.** When a single PRD requirement names N implementations or N targets ("ship adapters for A **and** B", "support providers X, Y, Z", "validate against schemas P and Q"), the task's `**Done when**` must list each by name. Implicit "implements the listed items" is insufficient.
 - **No implicit-only coverage.** A task scoping multiple PRD sub-requirements must cite each by ID in both `**PRD reqs**` and `**Done when**`. A sub-requirement covered only implicitly inside a parent's acceptance text does not count as covered. The Step 6 coverage table flags any sub-requirement that lacks an explicit citation as `AMBIGUOUS`.
-- **Verify durable effects at their store.** When a requirement says state is written, flushed, or persisted (a file, an event record, a DB row), the `**Done when**` must require a test that reads the artifact back from its real store. An in-memory assertion alone does not satisfy a "written"/"flushed" contract.
-- **Cover boundary bypasses.** When a requirement gates execution or refuses input (permissions, validators, shell/argument/command parsing), the `**Done when**` must require an adversarial negative test table (bypass via prefixes, quoting, encoding, normalization) that all resolve to deny. Happy-path acceptance does not satisfy a "refuses X" contract.
 - **No implied production wiring.** If a task creates a helper/seam that production does not call immediately, name the production wiring owner and terminal test. Vague references to later integration do not count as coverage.
-- **Re-verify coverage at board close.** The Step 6 coverage table is authored at generation time; before a PRD or milestone is declared complete, re-run it against current file truth plus the reachability gate (see `standards.md`). "All tasks archived" is not "feature reachable" — a requirement whose function exists but is unreachable from the entrypoint is not covered, even when its task is closed.
+- **Re-verify coverage at board close.** The Step 6 coverage table is authored at generation time; before a PRD or milestone is declared complete, re-run it against current file truth plus the reachability gate (see `standards.md`). "All tasks archived" is not "feature reachable" — a requirement whose function exists but is unreachable from the entrypoint is not covered, even when its task is closed. Once the user confirms the PRD complete, add `**Status**: Finished — YYYY-MM-DD` under its title.

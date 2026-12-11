@@ -41,6 +41,7 @@ Each profile contains: `next-ids.md`, `prd-sections.md`, `task-fields.md`, `inde
 |------|---------|
 | `create-prd.md` | Agent instructions for product/project planning |
 | `create-task.md` | Agent instructions for individual feature/task creation |
+| `task-checklist.md` | Numbered checks a sound task detail meets; used when writing and when reviewing tasks |
 | `research-task.md` | Agent instructions for researching upcoming tasks — safe to run in parallel with ongoing implementation |
 | `architect-task.md` | Agent instructions for pre-implementation architectural review — edits task fields in place for fixable gaps, surfaces blockers otherwise |
 | `prep-task.md` | Thin wrapper: runs architect-task then research-task on the same task, with a gate that stops on blockers; records reasoning demand for technical tasks and conditionally applies required implementation readiness |
