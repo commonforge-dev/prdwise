@@ -24,7 +24,7 @@ Create tasks for features, bugs, enhancements. For new projects/major components
 
    **Production wiring ownership check:** if the task creates or changes a helper, seam, interface, callback, factory, registry, exported function, step seam, or optional upstream input that production does not call immediately, the task must identify who wires the production call site before the task is accepted. Use one of exactly three outcomes:
    - This task wires production now.
-   - Existing task `<id>` wires production later; list that bare ID in `**Dependencies**` and explain it in `**Dependency notes**`; also name it in `**Steps**`, `**Done when**`, or `**Notes**` as applicable.
+   - Existing task `<id>` wires production later; add this task's ID to `<id>`'s `**Dependencies**` and explain it in `<id>`'s `**Dependency notes**` (never list `<id>` in this task's `**Dependencies**`: that is a cycle); also name it in `**Steps**`, `**Done when**`, or `**Notes**` as applicable.
    - Create and register a new terminal follow-up task now; do not write vague phrases such as "later wiring", "future integration", or "later scheduled work" without a task ID.
 
    When a task ships a temporary no-op/zero-value stub at the deferred call site, mark it in code with `// WIRING-STUB(owner: <task-id>): <what production should call this>` so the open seam is greppable; a task may not be archived while it owns an unresolved marker (see `agent-task-rules.md`).

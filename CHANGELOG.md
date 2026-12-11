@@ -4,6 +4,13 @@ User-visible features added to the prdwise framework, in reverse chronological o
 
 Entry format: `## YYYY-MM-DD — <title>`. Each entry ends with a `Project-side action:` line describing what an existing project must do to adopt the feature (or `none` if the feature is auto-available).
 
+## 2026-12-11 — Wiring owner links point from owner to wired task
+
+When a task adds a seam that production does not call yet, the owner task (an existing task or a new terminal task) now lists the wiring task's ID in its own `**Dependencies**` and explains it in `**Dependency notes**`. The wiring task no longer lists its owner in its own `**Dependencies**`, because that direction makes a cycle when the owner depends on the task it wires. `task-checklist.md` C4 is updated to match. Task details written under the old direction will fail C3/C4 review until the link is moved.
+
+- Modified: create-task.md (production wiring ownership check), task-checklist.md (C4)
+- Project-side action: Open task details that list a wiring owner ID in their own `**Dependencies**` must move that link to the owner's `**Dependencies**`.
+
 ## 2026-12-11 — Finished PRDs become history
 
 Once the user confirms a PRD complete, `generate-tasks.md` adds `**Status**: Finished — YYYY-MM-DD` under its title. New tasks are not checked against a Finished PRD and never edit it; work in its scope goes through `create-task.md`.

@@ -92,6 +92,13 @@ Works with Git, Mercurial, or no version control. Plain markdown, no dependencie
 - [Technical Prep Readiness](technical-prep-readiness.md) - Framework-only, technical implementation-readiness policy
 - [Changelog](CHANGELOG.md) - User-visible features added over time
 
+## Development Helpers
+
+| File | Purpose |
+|------|---------|
+| `scripts/Commit` | Generate and review Mercurial/Git commit messages and optional changelog entries; reject empty output, code fences, obvious AI commentary, and malformed entries before acceptance. Human review remains required. |
+| `tests/commit-output.sh` | Exercise commit-helper validation and insertion with mocked AI and VCS commands. |
+
 ## Attribution
 
 Draws from 
