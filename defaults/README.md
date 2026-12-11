@@ -10,7 +10,6 @@ If you customize `AGENT-INSTRUCTIONS.md`, keep the required placeholders from th
 - `[PATH]`
 - `[PROFILE]`
 - `[LEARNING_MODE_BLOCK]`
-- `[CONTEXT7_BLOCK]`
 - `[COMMENT_STYLE_BLOCK]`
 - `[TECHNICAL_PREP_BLOCK]` (on its own line)
 - the `Tasks dir:` line

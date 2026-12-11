@@ -34,7 +34,6 @@ validate_agent_template() {
     grep -q '\[PATH\]' "$template_file" 2>/dev/null || missing+=("[PATH]")
     grep -q '\[PROFILE\]' "$template_file" 2>/dev/null || missing+=("[PROFILE]")
     grep -q '\[LEARNING_MODE_BLOCK\]' "$template_file" 2>/dev/null || missing+=("[LEARNING_MODE_BLOCK]")
-    grep -q '\[CONTEXT7_BLOCK\]' "$template_file" 2>/dev/null || missing+=("[CONTEXT7_BLOCK]")
     grep -q '\[COMMENT_STYLE_BLOCK\]' "$template_file" 2>/dev/null || missing+=("[COMMENT_STYLE_BLOCK]")
     grep -qx '\[TECHNICAL_PREP_BLOCK\]' "$template_file" 2>/dev/null || missing+=("[TECHNICAL_PREP_BLOCK] (own line)")
     grep -q '^Tasks dir: ' "$template_file" 2>/dev/null || missing+=("Tasks dir: line")
@@ -175,23 +174,6 @@ echo ""
 read -rp "Enable ADRs? [y/N] "
 ENABLE_ADRS=false
 [[ $REPLY =~ ^[Yy]$ ]] && ENABLE_ADRS=true
-
-# Ask about Context7
-section "Context7"
-echo "Context7 is an optional MCP server that fetches current documentation for"
-echo "libraries and frameworks, so the agent looks up real API details instead of"
-echo "relying on what it happens to remember. Useful when you work with fast-"
-echo "moving dependencies."
-echo ""
-echo "This question installs nothing. It only records in your agent instructions"
-echo "that Context7 is available, so the agent knows it may use it."
-echo ""
-echo "Answer yes only if you have already installed it. If unsure, answer no -"
-echo "you can add the note later."
-echo ""
-read -rp "Is Context7 already installed? [y/N] "
-ENABLE_CONTEXT7=false
-[[ $REPLY =~ ^[Yy]$ ]] && ENABLE_CONTEXT7=true
 
 # Ask about learning mode
 ENABLE_LEARNING_MODE=false
@@ -483,20 +465,6 @@ if grep -q "\[LEARNING_MODE_BLOCK\]" "$OUTPUT_FILE" 2>/dev/null; then
     fi
 fi
 
-# Replace Context7 placeholder before path substitution
-if grep -q "\[CONTEXT7_BLOCK\]" "$OUTPUT_FILE" 2>/dev/null; then
-    if [[ "$ENABLE_CONTEXT7" == true ]]; then
-        CONTEXT7_BLOCK=$'## Documentation Tools\n\nContext7 is installed. Use it for current library, framework, API, and tooling docs when accuracy matters.'
-
-        sed -i.bak \
-            -e '/^\[CONTEXT7_BLOCK\]$/r /dev/stdin' \
-            -e '/^\[CONTEXT7_BLOCK\]$/d' \
-            "$OUTPUT_FILE" <<<"$CONTEXT7_BLOCK" && rm -f "${OUTPUT_FILE}.bak"
-    else
-        sed -i.bak "/^\[CONTEXT7_BLOCK\]$/d" "$OUTPUT_FILE" && rm -f "${OUTPUT_FILE}.bak"
-    fi
-fi
-
 # Replace code comment style placeholder (technical profile only; other profiles
 # produce no code, so the block is removed)
 if grep -q "\[COMMENT_STYLE_BLOCK\]" "$OUTPUT_FILE" 2>/dev/null; then
@@ -531,6 +499,9 @@ if [[ "$TASKS_SETTING" != "tasks/" ]] && ! grep -q 'configured Tasks dir' "$OUTP
     warn "$AGENT_TEMPLATE_SOURCE has no file-path exception for the configured Tasks dir"
     warn "Add one to $OUTPUT_FILE, or its relative-path rules will forbid writes to $TASKS_SETTING"
 fi
+
+# Keep profile-tagged lines ("[technical,writing] text") for this profile only, untagged
+sed -E -i.bak "/^\[[a-z,]+\] /{/^\[([a-z]+,)*$PROFILE(,[a-z]+)*\] /!d;s/^\[[a-z,]+\] //;}" "$OUTPUT_FILE" && rm -f "${OUTPUT_FILE}.bak"
 
 # Replace [PATH] and [PROFILE] placeholders
 sed -i.bak "s|\[PATH\]|$PRDWISE_PATH|g; s|\[PROFILE\]|$PROFILE|g" "$OUTPUT_FILE" && rm -f "${OUTPUT_FILE}.bak"

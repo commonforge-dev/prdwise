@@ -215,10 +215,6 @@ The full process — writing task shape, rationale block, pre-draft check, per-r
 
 This trades shipping volume for understanding. If the goal is shipping fast, learning mode is the wrong setting. If the goal is **learning to write well enough to do it without the agent**, it is the right one.
 
-## Context7
-
-If the project agent file says Context7 is installed, use it when an article references libraries, frameworks, APIs, or tooling whose details could be wrong from memory. Prefer current docs over recall when accuracy could affect the reader.
-
 ## Rules
 
 - Learning mode changes coaching behavior, not the underlying prdwise workflow names

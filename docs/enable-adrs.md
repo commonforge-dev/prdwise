@@ -9,22 +9,13 @@ For projects set up before ADR support was added.
 mkdir -p adrs
 ```
 
-2. Add trigger lines to your agent instructions file (CLAUDE.md / .cursorrules / .windsurfrules) in the **Triggers** section, after the existing "New feature:" line:
+2. In your agent instructions file (CLAUDE.md / AGENTS.md / .cursorrules / .windsurfrules), add this line after the `Read …/agent-entry.md before:` line:
 ```
-- "Architecture decision:" or "New ADR:" → Read `<PRDWISE_PATH>/create-adr.md`, follow its process
-- After completing a task involving architectural choices (new technology, significant trade-offs, structural changes), suggest creating an ADR
-```
-
-Replace `<PRDWISE_PATH>` with your prdwise path (e.g., `~/.prdwise`).
-
-3. Add to the **File References** table in the same file:
-```
-| ADR creation | `<PRDWISE_PATH>/create-adr.md` |
+Also before "Architecture decision:" or "New ADR:", and after a task with architectural choices.
 ```
 
 ## Verify
 
 After editing, confirm your agent instructions file has:
-- Two ADR lines in Triggers section
-- One ADR row in File References table
+- The ADR line after the `agent-entry.md` pointer
 - `adrs/` directory exists in project root

@@ -51,7 +51,7 @@ git --version
 
 For detailed instructions, see the [official installation guide](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git).
 
-Your own project can use any version control, or none. Git is only needed to download and update prdwise.
+You need Git 2.42 or later; older versions cannot download prdwise. Your own project can use any version control, or none. Git is only needed to download and update prdwise.
 
 ### Where to Clone
 
@@ -98,7 +98,6 @@ The script will:
 4. **Copy templates:**
     - `CLAUDE.md` - Instructions your AI reads to understand prdwise
     - Optional learning-mode block for new projects where you want coaching instead of done-for-you implementation
-    - Optional Context7 block so the agent knows current docs are available
 
 5. **Install T CLI:**
     - Prompts to add `~/.prdwise/scripts` to your PATH

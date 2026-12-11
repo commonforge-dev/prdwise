@@ -26,9 +26,9 @@ PROFILES=(technical writing business)
 # AGENTS.md, and three editor prompts declined.
 answers() {
     case "$1" in
-        technical) printf '1\nn\n1\nn\nn\nn\n3\n' ;;
-        writing) printf '2\n1\nn\nn\nn\n' ;;
-        business) printf '3\n1\nn\nn\n' ;;
+        technical) printf '1\nn\n1\nn\nn\n3\n' ;;
+        writing) printf '2\n1\nn\nn\n' ;;
+        business) printf '3\n1\nn\n' ;;
     esac
     printf '1\n4\nn\nn\nn\n'
 }
@@ -63,6 +63,14 @@ for p in "${PROFILES[@]}"; do
     OUT=$(run_setup "$p" "$FW" "$P")
     expect_same "$P/docs/tech-stack.md" "$FW/profiles/$p/tech-stack-template.md" "no defaults, $p"
     expect_match "from profiles/$p/tech-stack-template.md" "$OUT" "no defaults, $p: wrong source reported"
+    grep -Eq '^\[[a-z,]+\] ' "$P/AGENTS.md" && fail "$p: profile tag left in AGENTS.md"
+    case "$p" in
+        technical) want='Before writing implementation code' ;;
+        writing) want='Before drafting anything to be published' ;;
+        business) want='Before producing a deliverable' ;;
+    esac
+    [[ $(grep -c '^Before ' "$P/AGENTS.md") == 1 ]] || fail "$p: expected one Task First line"
+    grep -Fq "$want" "$P/AGENTS.md" || fail "$p: wrong Task First"
 done
 
 # Per-profile defaults: used for their own profile only.

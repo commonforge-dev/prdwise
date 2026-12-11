@@ -5,7 +5,7 @@ Guide for adding prdwise to a project that's already underway.
 ## Prerequisites
 
 - Existing project with or without version control
-- Git installed ([installation guide](https://git-scm.com/downloads)), to download prdwise
+- Git 2.42 or later ([installation guide](https://git-scm.com/downloads)), to download prdwise
 - prdwise cloned to `~/.prdwise/` or `./prdwise/`
 - Project directory accessible
 

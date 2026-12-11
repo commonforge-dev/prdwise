@@ -4,7 +4,7 @@ For experienced users who want to get started quickly.
 
 ## Prerequisites
 
-- Git installed (`git --version`) - [installation guide](https://git-scm.com/downloads)
+- Git 2.42 or later (`git --version`) - [installation guide](https://git-scm.com/downloads)
 - prdwise cloned to `~/.prdwise/` or `./prdwise/`: `git clone https://github.com/commonforge-dev/prdwise.git ~/.prdwise`
 - Project directory exists
 
@@ -29,7 +29,6 @@ The script creates:
 
 Setup also asks:
 - where task files live: `tasks/` in the project (default) or a separate folder by absolute path, written as `tasks_dir=` in `.prdwise` (see `task-management-guide.md` → Tasks Location)
-- whether Context7 is installed
 - whether to enable learning mode for a new technical or writing project
 - which coaching style to use if learning mode is enabled
 

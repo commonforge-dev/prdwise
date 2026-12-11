@@ -29,14 +29,14 @@ export HOME="$TMP/home"
 export EDITOR=true VISUAL=true
 mkdir -p "$HOME"
 
-# Business profile prompts: profile, output style, ADRs, Context7,
+# Business profile prompts: profile, output style, ADRs,
 # tasks location (+ path lines), agent file, then three editor prompts.
 run_setup() {   # <project dir> <framework dir> <tasks answers...>
     local project=$1 fw=$2
     shift 2
     mkdir -p "$project"
     {
-        printf '3\n1\nn\nn\n'
+        printf '3\n1\nn\n'
         printf '%s\n' "$@"
         printf '4\nn\nn\nn\n'
     } | (cd "$project" && bash "$fw/setup.sh") 2>&1
@@ -84,7 +84,7 @@ expect_match 'is inside this project' "$OUT" 'inside-project path did not warn'
 P="$TMP/p-existing"
 mkdir -p "$P"
 printf '# Existing\n' > "$P/AGENTS.md"
-OUT=$( { printf '3\n1\nn\nn\n2\n%s\nn\nn\nn\n' "$TMP/existing-tasks"; } | (cd "$P" && bash "$FW/setup.sh") 2>&1)
+OUT=$( { printf '3\n1\nn\n2\n%s\nn\nn\nn\n' "$TMP/existing-tasks"; } | (cd "$P" && bash "$FW/setup.sh") 2>&1)
 expect_file "$P/AGENTS.md.new"
 expect_grep "tasks_dir=$TMP/existing-tasks" "$P/.prdwise"
 
@@ -92,7 +92,7 @@ expect_grep "tasks_dir=$TMP/existing-tasks" "$P/.prdwise"
 P="$TMP/p-existing-default"
 mkdir -p "$P"
 printf '# Existing\n' > "$P/AGENTS.md"
-OUT=$( { printf '3\n1\nn\nn\n1\nn\nn\nn\n'; } | (cd "$P" && bash "$FW/setup.sh") 2>&1)
+OUT=$( { printf '3\n1\nn\n1\nn\nn\nn\n'; } | (cd "$P" && bash "$FW/setup.sh") 2>&1)
 expect_file "$P/AGENTS.md.new"
 expect_match 'Found existing AGENTS.md, so setup will not ask' "$OUT" 'existing-file notice missing at detection'
 expect_match 'Merge the new instructions into your existing AGENTS.md' "$OUT" 'next steps do not say to merge .new'

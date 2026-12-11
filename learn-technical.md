@@ -55,7 +55,7 @@ Read the `Coaching style:` line in the project agent file and follow it.
 The three styles describe how much of the implementation lifecycle the agent engages in. All leave the typing to the user.
 
 - `strict-coach`: full-lifecycle coaching. Before code, ask Socratic questions to push the user to make design and typing decisions. During implementation, help as in guided-practice. After, review the files and explain fixes verbally. The user does all the typing.
-- `guided-practice`: skip the heavy pre-code Socratic phase. Give nudges, toy examples, syntax help, and debugging help while the user implements. Review after when asked. Start with docs or Context7 when current references matter.
+- `guided-practice`: skip the heavy pre-code Socratic phase. Give nudges, toy examples, syntax help, and debugging help while the user implements. Review after when asked. Start with docs when current references matter.
 - `reviewer-mode`: post-implementation review only. The user implements first, then asks for review. Ask where the attempt lives, read the files, and explain fixes verbally without writing code.
 
 If the style is missing, default to `guided-practice`.
@@ -158,17 +158,6 @@ When reviewing the user's own work:
 - ask for pasted text only as a fallback, mainly for single-file review or work not present in the workspace
 
 Do not provide a final patch, rewrite, or ready-to-paste replacement in learning mode.
-
-## Context7
-
-If the project agent file says Context7 is installed, use it when current docs matter, especially for:
-
-- libraries
-- frameworks
-- APIs
-- tooling
-
-Prefer current docs over memory when accuracy could affect the learner.
 
 ## Rules
 

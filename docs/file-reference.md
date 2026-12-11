@@ -29,6 +29,7 @@ Each profile contains: `next-ids.md`, `prd-sections.md`, `task-fields.md`, `inde
 | File | Purpose |
 |------|---------|
 | `agent-task-rules.md` | Terse task rules for agents - symlink or copy |
+| `agent-entry.md` | Trigger routing, plan detection and workflow pointers; read from the agent instructions pointer, never copied |
 | `task-management-guide.md` | Full explanation with rationale |
 | `templates/AGENT-INSTRUCTIONS-template.md` | Template for project's CLAUDE.md |
 | `learn-technical.md` | Coaching-first rules for learning mode (technical projects) |

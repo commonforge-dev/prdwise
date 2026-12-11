@@ -20,3 +20,4 @@ specs/
 # Script to dual commit to Mercurial and git
 Commit
 .claude/settings.local.json
+mise.local.toml

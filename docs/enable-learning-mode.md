@@ -10,7 +10,6 @@ Learning mode makes the agent act more like a coach than a doer.
 - keeps task files broad so the learner still has to design and build
 - pushes shallow prompts back to the user with a short rewrite template
 - allows concept help, syntax help, debugging hints, reviews, and toy examples
-- can use Context7 for current docs when installed
 - when reviewing work, prefers reading workspace files and uses pasted text as a fallback
 
 Use it when the goal is to learn by building or drafting. Skip it when you want the agent to do the work for you.
@@ -43,8 +42,6 @@ Technical projects:
 Writing projects:
 - `strict-coach` - full-lifecycle: pre-draft Socratic questions on audience and argument, plus review of your drafts after
 - `editor` - post-draft review only. Skips the planning conversation. You bring a draft, outline, or brief; the agent reviews and explains improvements verbally
-
-Setup also asks whether Context7 is installed. If it is, the generated agent file will tell the agent to use it when current docs matter.
 
 ## Manual Enablement
 
@@ -81,14 +78,6 @@ Valid `Coaching style:` values depend on the profile:
 - business: do not enable learning mode
 
 For writing projects, use `strict-coach` or `editor` instead of `guided-practice`.
-
-If Context7 is installed, also add:
-
-```md
-## Documentation Tools
-
-Context7 is installed. Use it for current library, framework, API, and tooling docs when accuracy matters.
-```
 
 ## Per-task Override
 
@@ -145,12 +134,11 @@ Quick check:
 
 ## Custom Defaults
 
-If you maintain your own `defaults/AGENT-INSTRUCTIONS.md`, add the same learning-mode and Context7 blocks there so future setup runs keep the behavior.
+If you maintain your own `defaults/AGENT-INSTRUCTIONS.md`, add the same learning-mode block there so future setup runs keep the behavior.
 
 ## Token Cost
 
 Standard projects should not pay for learning mode.
 
 - if learning mode is off, the project agent file should not contain the learning-mode block
-- if Context7 is not installed, the project agent file should not contain the Context7 block
 - the normal `create-task.md` and `generate-tasks.md` flows stay unchanged; learning mode only changes how the agent uses them
